@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteTaker - Your Personal Note Manager</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            flex: 1;
+        }
+
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            height: fit-content;
+        }
+
+        .note-editor {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .new-note-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .new-note-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .notes-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .note-item {
+            padding: 15px;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .note-item:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .note-item.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+
+        .note-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .note-preview {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .note-date {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .editor-title {
+            font-size: 1.5rem;
+            color: #333;
+        }
+
+        .editor-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Editor content layout */
+        .content-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .content-area {
+            flex: 1;
+            transition: all 0.3s ease;
+        }
+
+        .generated-area {
+            flex: 1;
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .generated-area.active {
+            display: block;
+        }
+
+        .content-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* Translation button styles */
+        .lang-toggle {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn-save {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            line-height: 1.6;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            .sidebar, .note-editor {
+                padding: 20px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        .notes-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .notes-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .notes-list::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 3px;
+        }
+
+        .notes-list::-webkit-scrollbar-thumb:hover {
+            background: #5a6fd8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header" style="position: relative;">
+            <div style="position: absolute; right: 20px; top: 10px;">
+                <button id="langToggle" class="lang-toggle">中/EN</button>
+            </div>
+            <h1>📝 NoteTaker</h1>
+            <p id="headerSubtitle">Organize your thoughts, capture your ideas</p>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <input type="text" class="search-box" id="searchBox" placeholder="🔍 Search notes...">
+                <button class="new-note-btn" id="newNoteBtn">✨ New Note</button>
+                
+                <div class="notes-list" id="notesList">
+                    <div class="loading">Loading notes...</div>
+                </div>
+            </div>
+
+            <div class="note-editor-container">
+                <div class="note-editor">
+                    <div class="editor-header">
+                    <h2 class="editor-title" id="editorTitle">Select a note to edit</h2>
+                    <div class="editor-actions" id="editorActions" style="display: none;">
+                        <button class="btn btn-save" id="saveBtn">💾 Save</button>
+                        <button class="btn btn-delete" id="deleteBtn">🗑️ Delete</button>
+                        <button class="btn btn-generate" id="generateBtn" style="background: #667eea; color: white;">✨ NG</button>
+                    </div>
+                </div>
+
+                <div id="messageArea"></div>
+
+                    <div id="editorForm" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label" for="noteTitle">Title</label>
+                            <input type="text" class="form-input" id="noteTitle" placeholder="Enter note title...">
+                        </div>
+
+                        <div class="content-container">
+                            <div class="content-area">
+                                <label class="content-label" for="noteContent">Content</label>
+                                <textarea class="form-textarea" id="noteContent" placeholder="Start writing your note..."></textarea>
+                            </div>
+                            <div class="generated-area" id="generatedArea">
+                                <label class="content-label">Generate Note</label>
+                                <textarea class="form-textarea" id="generatedContent" placeholder="Generated content will appear here..." readonly></textarea>
+                            </div>
+                        </div>
+                    </div>                <div class="empty-state" id="emptyState">
+                    <h3>Welcome to NoteTaker!</h3>
+                    <p>Select an existing note or create a new one to get started.</p>
+                </div>
+                    </div>
+                </div>
+                
+
+            </div>
+    </div>
+
+    <script>
+        class NoteTaker {
+            constructor() {
+                this.notes = [];
+                this.currentNote = null;
+                this.isLoading = false;
+                this.init();
+            }
+
+            async init() {
+                this.bindEvents();
+                await this.loadNotes();
+            }
+
+            bindEvents() {
+                document.getElementById('newNoteBtn').addEventListener('click', () => this.createNewNote());
+                document.getElementById('saveBtn').addEventListener('click', () => this.saveNote());
+                document.getElementById('deleteBtn').addEventListener('click', () => this.deleteNote());
+                document.getElementById('generateBtn').addEventListener('click', () => this.toggleGenerationPanel());
+                document.getElementById('applyGenerated').addEventListener('click', () => this.applyGeneratedContent());
+                document.getElementById('topicInput').addEventListener('keyup', (e) => {
+                    if (e.key === 'Enter') this.generateContent();
+                });
+                document.getElementById('searchBox').addEventListener('input', (e) => this.searchNotes(e.target.value));
+                
+                // Auto-save on content change (debounced)
+                let saveTimeout;
+                const autoSave = () => {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = setTimeout(() => {
+                        if (this.currentNote && this.currentNote.id) {
+                            this.saveNote(true);
+                        }
+                    }, 2000);
+                };
+                
+                document.getElementById('noteTitle').addEventListener('input', autoSave);
+                document.getElementById('noteContent').addEventListener('input', autoSave);
+            }
+
+            async loadNotes() {
+                this.isLoading = true;
+                this.showMessage('Loading notes...', 'loading');
+                
+                try {
+                    const response = await fetch('/api/notes');
+                    if (!response.ok) throw new Error('Failed to load notes');
+                    
+                    this.notes = await response.json();
+                    this.renderNotesList();
+                    this.hideMessage();
+                } catch (error) {
+                    this.showMessage(`Error loading notes: ${error.message}`, 'error');
+                } finally {
+                    this.isLoading = false;
+                }
+            }
+
+            renderNotesList() {
+                const notesList = document.getElementById('notesList');
+                
+                if (this.notes.length === 0) {
+                    notesList.innerHTML = '<div class="empty-state"><p>No notes yet. Create your first note!</p></div>';
+                    return;
+                }
+
+                notesList.innerHTML = this.notes.map(note => {
+                    const title = this.lang === 'zh' ? translateLocal(note.title || 'Untitled', 'zh') : (note.title || 'Untitled');
+                    const preview = this.lang === 'zh' ? translateLocal(note.content || 'No content', 'zh') : (note.content || 'No content');
+                    return `
+                    <div class="note-item ${this.currentNote && this.currentNote.id === note.id ? 'active' : ''}" 
+                         data-note-id="${note.id}" onclick="noteTaker.selectNote(${note.id})">
+                        <div class="note-title">${this.escapeHtml(title)}</div>
+                        <div class="note-preview">${this.escapeHtml(preview)}</div>
+                        <div class="note-date">${this.formatDate(note.updated_at)}</div>
+                    </div>
+                `
+                }).join('');
+            }
+
+            async selectNote(noteId) {
+                const note = this.notes.find(n => n.id === noteId);
+                if (!note) return;
+
+                this.currentNote = note;
+                this.showEditor();
+                this.renderNotesList(); // Re-render to update active state
+                const titleField = document.getElementById('noteTitle');
+                const contentField = document.getElementById('noteContent');
+                const editorTitle = document.getElementById('editorTitle');
+
+                if (this.lang === 'zh') {
+                    // show local translation immediately
+                    titleField.value = translateLocal(note.title || '', 'zh');
+                    contentField.value = translateLocal(note.content || '', 'zh');
+                    editorTitle.textContent = translateLocal(note.title || 'Untitled', 'zh');
+                    // then try backend translation and replace if available
+                    (async () => {
+                        const [tTitle, tContent] = await Promise.all([
+                            translateViaApi(note.title || '', 'zh'),
+                            translateViaApi(note.content || '', 'zh')
+                        ]);
+                        if (tTitle) {
+                            titleField.value = tTitle;
+                            editorTitle.textContent = tTitle || editorTitle.textContent;
+                        }
+                        if (tContent) contentField.value = tContent;
+                    })();
+                } else {
+                    titleField.value = note.title || '';
+                    contentField.value = note.content || '';
+                    editorTitle.textContent = note.title || 'Untitled Note';
+                }
+            }
+
+            createNewNote() {
+                this.currentNote = {
+                    id: null,
+                    title: '',
+                    content: '',
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+                
+                this.showEditor();
+                document.getElementById('noteTitle').value = '';
+                document.getElementById('noteContent').value = '';
+                document.getElementById('editorTitle').textContent = 'New Note';
+                document.getElementById('noteTitle').focus();
+                
+                // Remove active state from all notes
+                document.querySelectorAll('.note-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+            }
+
+            showEditor() {
+                document.getElementById('emptyState').style.display = 'none';
+                document.getElementById('editorForm').style.display = 'block';
+                document.getElementById('editorActions').style.display = 'flex';
+            }
+
+            hideEditor() {
+                document.getElementById('emptyState').style.display = 'block';
+                document.getElementById('editorForm').style.display = 'none';
+                document.getElementById('editorActions').style.display = 'none';
+                document.getElementById('editorTitle').textContent = 'Select a note to edit';
+                this.currentNote = null;
+            }
+
+            async saveNote(isAutoSave = false) {
+                if (!this.currentNote) return;
+
+                const title = document.getElementById('noteTitle').value.trim();
+                const content = document.getElementById('noteContent').value.trim();
+
+                if (!title && !content) {
+                    if (!isAutoSave) {
+                        this.showMessage('Please enter a title or content', 'error');
+                    }
+                    return;
+                }
+
+                try {
+                    // If UI is showing translated text (zh), try to reverse-translate before saving
+                    let sendTitle = title || 'Untitled';
+                    let sendContent = content;
+                    if (this.lang === 'zh') {
+                        // try backend reverse translate first
+                        const [rTitle, rContent] = await Promise.all([
+                            translateViaApi(sendTitle, 'en'),
+                            translateViaApi(sendContent, 'en')
+                        ]);
+                        if (rTitle) sendTitle = rTitle;
+                        else sendTitle = translateLocal(sendTitle, 'en');
+
+                        if (rContent) sendContent = rContent;
+                        else sendContent = translateLocal(sendContent, 'en');
+                    }
+
+                    const noteData = {
+                        title: sendTitle || 'Untitled',
+                        content: sendContent
+                    };
+
+                    let response;
+                    if (this.currentNote.id) {
+                        // Update existing note
+                        response = await fetch(`/api/notes/${this.currentNote.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(noteData)
+                        });
+                    } else {
+                        // Create new note
+                        response = await fetch('/api/notes', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(noteData)
+                        });
+                    }
+
+                    if (!response.ok) throw new Error('Failed to save note');
+
+                    const savedNote = await response.json();
+                    this.currentNote = savedNote;
+                    
+                    // Update notes list
+                    const existingIndex = this.notes.findIndex(n => n.id === savedNote.id);
+                    if (existingIndex >= 0) {
+                        this.notes[existingIndex] = savedNote;
+                    } else {
+                        this.notes.unshift(savedNote);
+                    }
+                    
+                    this.renderNotesList();
+                    document.getElementById('editorTitle').textContent = savedNote.title;
+                    
+                    if (!isAutoSave) {
+                        this.showMessage('Note saved successfully!', 'success');
+                    }
+                } catch (error) {
+                    this.showMessage(`Error saving note: ${error.message}`, 'error');
+                }
+            }
+
+            async deleteNote() {
+                if (!this.currentNote || !this.currentNote.id) return;
+
+                if (!confirm('Are you sure you want to delete this note?')) return;
+
+                try {
+                    const response = await fetch(`/api/notes/${this.currentNote.id}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (!response.ok) throw new Error('Failed to delete note');
+
+                    // Remove from notes array
+                    this.notes = this.notes.filter(n => n.id !== this.currentNote.id);
+                    this.renderNotesList();
+                    this.hideEditor();
+                    this.showMessage('Note deleted successfully!', 'success');
+                } catch (error) {
+                    this.showMessage(`Error deleting note: ${error.message}`, 'error');
+                }
+            }
+
+            searchNotes(query) {
+                const filteredNotes = query.trim() === '' ? this.notes : 
+                    this.notes.filter(note => 
+                        (note.title && note.title.toLowerCase().includes(query.toLowerCase())) ||
+                        (note.content && note.content.toLowerCase().includes(query.toLowerCase()))
+                    );
+
+                const notesList = document.getElementById('notesList');
+                if (filteredNotes.length === 0) {
+                    notesList.innerHTML = '<div class="empty-state"><p>No notes found matching your search.</p></div>';
+                    return;
+                }
+
+                notesList.innerHTML = filteredNotes.map(note => {
+                    const title = this.lang === 'zh' ? translateLocal(note.title || 'Untitled', 'zh') : (note.title || 'Untitled');
+                    const preview = this.lang === 'zh' ? translateLocal(note.content || 'No content', 'zh') : (note.content || 'No content');
+                    return `
+                    <div class="note-item ${this.currentNote && this.currentNote.id === note.id ? 'active' : ''}" 
+                         data-note-id="${note.id}" onclick="noteTaker.selectNote(${note.id})">
+                        <div class="note-title">${this.escapeHtml(title)}</div>
+                        <div class="note-preview">${this.escapeHtml(preview)}</div>
+                        <div class="note-date">${this.formatDate(note.updated_at)}</div>
+                    </div>
+                `
+                }).join('');
+            }
+
+            // Try to fetch translations from backend and apply them to visible list items
+            async applyAsyncTranslations(limit = 30) {
+                if (this.lang !== 'zh') return; // only translate to zh for now
+                const items = Array.from(document.querySelectorAll('.note-item')).slice(0, limit);
+                for (const item of items) {
+                    const id = item.getAttribute('data-note-id');
+                    const note = this.notes.find(n => String(n.id) === String(id));
+                    if (!note) continue;
+                    const titleEl = item.querySelector('.note-title');
+                    const previewEl = item.querySelector('.note-preview');
+                    // Request translation for title and preview concurrently
+                    const [tTitle, tPreview] = await Promise.all([
+                        translateViaApi(note.title || 'Untitled', 'zh'),
+                        translateViaApi(note.content || 'No content', 'zh')
+                    ]);
+                    if (tTitle) titleEl.textContent = tTitle;
+                    if (tPreview) previewEl.textContent = tPreview;
+                }
+            }
+
+            showMessage(message, type) {
+                const messageArea = document.getElementById('messageArea');
+                messageArea.innerHTML = `<div class="${type}">${message}</div>`;
+                
+                if (type === 'success') {
+                    setTimeout(() => this.hideMessage(), 3000);
+                }
+            }
+
+            hideMessage() {
+                document.getElementById('messageArea').innerHTML = '';
+            }
+
+            toggleGenerationPanel() {
+                const generatedArea = document.getElementById('generatedArea');
+                generatedArea.classList.toggle('active');
+                if (generatedArea.classList.contains('active')) {
+                    // 清空生成区域
+                    document.getElementById('generatedContent').value = '';
+                    // 自动生成当前笔记内容的扩展
+                    this.generateContent(document.getElementById('noteContent').value);
+                }
+            }
+
+            async generateContent(currentContent) {
+                if (!currentContent) {
+                    document.getElementById('generatedContent').value = 'Please write some content first...';
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ topic: currentContent })
+                    });
+
+                    if (!response.ok) throw new Error('Generation failed');
+
+                    const data = await response.json();
+                    document.getElementById('generatedContent').value = data.content;
+                } catch (error) {
+                    this.showMessage('Error generating content: ' + error.message, 'error');
+                    document.getElementById('generatedContent').value = 'Generation failed. Please try again.';
+                }
+            }
+
+            applyGeneratedContent() {
+                const content = document.getElementById('generatedContent').textContent;
+                if (content && content !== 'Generated content will appear here...') {
+                    document.getElementById('noteContent').value = content;
+                    this.toggleGenerationPanel();
+                    this.showMessage('Generated content applied successfully', 'success');
+                }
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            formatDate(dateString) {
+                const date = new Date(dateString);
+                const now = new Date();
+                const diffTime = Math.abs(now - date);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays === 1) {
+                    return 'Today';
+                } else if (diffDays === 2) {
+                    return 'Yesterday';
+                } else if (diffDays <= 7) {
+                    return `${diffDays - 1} days ago`;
+                } else {
+                    return date.toLocaleDateString();
+                }
+            }
+        }
+
+        // Initialize the app
+        // --- Translation utilities ---
+        function containsChinese(text) {
+            return /[\u4e00-\u9fff]/.test(text);
+        }
+
+    // Very small demo dictionary for common phrases (expand as needed)
+    const demoDict = {
+            'Welcome to NoteTaker!': '欢迎使用 NoteTaker！',
+            'Select an existing note or create a new one to get started.': '选择已有笔记或创建新笔记开始使用。',
+            'No notes yet. Create your first note!': '还没有笔记，创建你的第一条笔记吧！',
+            'Loading notes...': '正在加载笔记...',
+            'Select a note to edit': '选择一个笔记进行编辑',
+            'New Note': '新建笔记',
+            'Title': '标题',
+            'Content': '内容',
+            'Untitled': '未命名',
+            'No content': '无内容',
+            'Note saved successfully!': '笔记保存成功！',
+            'Note deleted successfully!': '笔记删除成功！',
+            'Please enter a title or content': '请输入标题或内容',
+            'No notes found matching your search.': '未找到匹配的笔记。',
+            'Are you sure you want to delete this note?': '确定要删除此笔记吗？'
+        };
+
+        function translateLocal(text, toLang) {
+            if (!text) return text;
+            if (toLang === 'zh') {
+                for (const [en, zh] of Object.entries(demoDict)) {
+                    if (text === en) return zh;
+                }
+                if (!containsChinese(text)) return text + ' (译)';
+                return text;
+            } else {
+                for (const [en, zh] of Object.entries(demoDict)) {
+                    if (text === zh) return en;
+                }
+                return text.replace(/ \(译\)$/, '');
+            }
+        }
+
+        async function translateViaApi(text, toLang) {
+            try {
+                const resp = await fetch('/api/translate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text, target: toLang })
+                });
+                if (!resp.ok) throw new Error('Translate API error');
+                const data = await resp.json();
+                if (data.translatedText) return data.translatedText;
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        const noteTaker = new NoteTaker();
+
+        // Wire up language toggle button and persist preference
+        const langToggleBtn = document.getElementById('langToggle');
+        const headerSubtitle = document.getElementById('headerSubtitle');
+        const savedLang = localStorage.getItem('noteLang');
+        noteTaker.lang = savedLang || 'en';
+        function updateLangUI() {
+            langToggleBtn.textContent = noteTaker.lang === 'en' ? '中/EN' : 'EN/中';
+            // translate static header subtitle immediately using local fallback
+            if (noteTaker.lang === 'zh') {
+                headerSubtitle.textContent = translateLocal('Organize your thoughts, capture your ideas', 'zh');
+            } else {
+                headerSubtitle.textContent = 'Organize your thoughts, capture your ideas';
+            }
+            // re-render notes and editor content (local translations)
+            noteTaker.renderNotesList();
+            if (noteTaker.currentNote) {
+                // update editor title and fields with local translations immediately
+                const titleField = document.getElementById('noteTitle');
+                const contentField = document.getElementById('noteContent');
+                const editorTitle = document.getElementById('editorTitle');
+
+                if (noteTaker.lang === 'zh') {
+                    editorTitle.textContent = translateLocal(noteTaker.currentNote.title || 'Untitled', 'zh');
+                    titleField.value = translateLocal(noteTaker.currentNote.title || '', 'zh');
+                    contentField.value = translateLocal(noteTaker.currentNote.content || '', 'zh');
+
+                    // then attempt backend translations and update when available
+                    (async () => {
+                        const [h, tTitle, tContent] = await Promise.all([
+                            translateViaApi('Organize your thoughts, capture your ideas', 'zh'),
+                            translateViaApi(noteTaker.currentNote.title || '', 'zh'),
+                            translateViaApi(noteTaker.currentNote.content || '', 'zh')
+                        ]);
+                        if (h) headerSubtitle.textContent = h;
+                        if (tTitle) {
+                            editorTitle.textContent = tTitle;
+                            titleField.value = tTitle;
+                        }
+                        if (tContent) contentField.value = tContent;
+                        // also update visible list items
+                        noteTaker.applyAsyncTranslations();
+                    })();
+                } else {
+                    editorTitle.textContent = noteTaker.currentNote.title || 'Untitled Note';
+                    titleField.value = noteTaker.currentNote.title || '';
+                    contentField.value = noteTaker.currentNote.content || '';
+                }
+            } else {
+                // no current note, still attempt to update list items asynchronously
+                if (noteTaker.lang === 'zh') noteTaker.applyAsyncTranslations();
+            }
+        }
+
+        langToggleBtn.addEventListener('click', () => {
+            noteTaker.lang = noteTaker.lang === 'en' ? 'zh' : 'en';
+            localStorage.setItem('noteLang', noteTaker.lang);
+            updateLangUI();
+        });
+
+        // initial UI update
+        updateLangUI();
+    </script>
+</body>
+</html>
+

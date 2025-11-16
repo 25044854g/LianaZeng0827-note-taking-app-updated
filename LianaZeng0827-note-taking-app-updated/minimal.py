@@ -1,0 +1,1 @@
+# minimal.py removed - temporary test script
